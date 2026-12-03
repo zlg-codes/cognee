@@ -66,6 +66,14 @@ class CognifyPayloadDTO(InDTO):
             "knowledge graph is fully built, which can take minutes for large datasets."
         ),
     )
+    fail_if_busy: bool = Field(
+        default=False,
+        description=(
+            "If true, fail with HTTP 503 instead of waiting when another run "
+            "(add/cognify/improve/...) already holds the dataset's pipeline lock, so "
+            "clients can back off and retry instead of blocking for the whole pass."
+        ),
+    )
     graph_model: dict | None = Field(
         default=None,
         examples=[{}],
@@ -240,6 +248,7 @@ def get_cognify_router() -> APIRouter:
                 **({"graph_model": payload.graph_model} if payload.graph_model else {}),
                 config=config_to_use,
                 run_in_background=payload.run_in_background,
+                fail_if_busy=payload.fail_if_busy,
                 custom_prompt=custom_prompt,
                 chunk_size=payload.chunk_size,
                 chunks_per_batch=payload.chunks_per_batch,

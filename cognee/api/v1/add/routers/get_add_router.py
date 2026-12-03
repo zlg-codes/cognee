@@ -121,6 +121,14 @@ def get_add_router() -> APIRouter:
         ),
         node_set: list[str] | None = Form(default=[""], example=[""]),
         run_in_background: bool | None = Form(default=False),
+        fail_if_busy: bool = Form(
+            default=False,
+            description=(
+                "If true, fail with HTTP 503 instead of waiting when another run "
+                "(add/cognify/improve/...) already holds the dataset's pipeline lock, "
+                "so clients can back off and retry instead of blocking for the whole pass."
+            ),
+        ),
         user: User = Depends(get_authenticated_user),
     ):
         """
@@ -165,6 +173,8 @@ def get_add_router() -> APIRouter:
         - **node_set** Optional[list[str]]: List of node identifiers used to organize and filter
           data points in the knowledge graph. Not an access-control mechanism.
         - **run_in_background** (Optional[bool]): Run add pipeline asynchronously (default: False).
+        - **fail_if_busy** (Optional[bool]): Fail with HTTP 503 instead of waiting when
+          another run already holds the dataset's pipeline lock (default: False, waits).
 
         Either datasetName or datasetId must be provided.
 
@@ -241,6 +251,7 @@ def get_add_router() -> APIRouter:
                 user=user,
                 dataset_id=datasetId,
                 run_in_background=run_in_background or False,
+                fail_if_busy=fail_if_busy,
                 node_set=node_set
                 if node_set != [""]
                 else None,  # Transform default node_set endpoint value to None
