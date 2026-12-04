@@ -303,6 +303,7 @@ async def search(
             search_type=query_type,
             datasets=datasets,
             dataset_ids=dataset_ids,
+            session_id=session_id,
             system_prompt=system_prompt,
             top_k=top_k,
             node_type=node_type,

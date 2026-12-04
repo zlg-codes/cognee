@@ -141,3 +141,27 @@ def test_search_dto_carries_session_id_in_both_casings():
     assert SearchPayloadDTO(query="q", sessionId="s1").session_id == "s1"
     assert SearchPayloadDTO(query="q", session_id="s1").session_id == "s1"
     assert SearchPayloadDTO(query="q").session_id is None
+
+
+@pytest.mark.asyncio
+async def test_search_remote_branch_forwards_session_id(monkeypatch, api_search_mod):
+    """cognee.search() through serve() previously dropped session_id from the remote call."""
+    from cognee.api.v1.serve import state as serve_state
+
+    captured: dict = {}
+
+    class RecordingClient:
+        async def search(self, query_text, **kwargs):
+            captured["query"] = query_text
+            captured["kwargs"] = kwargs
+            return []
+
+    monkeypatch.setattr(serve_state, "get_remote_client", lambda: RecordingClient())
+
+    await api_search_mod.search(
+        query_text="What did I ask before?",
+        session_id="s1",
+        user=_make_user(),
+    )
+
+    assert captured["kwargs"]["session_id"] == "s1"
